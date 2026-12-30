@@ -2,6 +2,10 @@
 
 Analyse des Kaufverhaltens eines (fiktiven) britischen Online-Händlers für Geschenkartikel und Haushaltswaren: Kundensegmentierung, Retentionsanalyse und ein interaktives Power-BI-Dashboard mit datenbasierten Handlungsempfehlungen.
 
+**Wie viele Kunden bestellen erneut?** 4.255 von 5.881 Käufern gaben mindestens zwei Bestellungen auf. Das sind **72,4 %**. Wer nur den Folgemonat betrachtet, sieht einen anderen Teil des Kaufverhaltens.
+
+[Prüfbericht und Rechenweg](#datenqualität-und-wiederkäufe) · [Python-Code](scripts/kundencheck.py) · [Dashboard-Vorschau](#dashboard)
+
 ## Business-Kontext
 
 Der Auftraggeber möchte sein Marketingbudget gezielter einsetzen und Kunden langfristig binden. Dafür sollten vier Leitfragen beantwortet werden:
@@ -43,7 +47,7 @@ Stornierte Bestellungen wurden **nicht entfernt**, sondern über `is_cancellatio
 ## Wichtigste Erkenntnisse
 
 - **Pareto-Prinzip bestätigt:** Das Segment "Champions" (29,6 % der Kunden) erwirtschaftet **81,9 %** des Gesamtumsatzes. Das Segment "Verloren/Inaktiv" (584 Kunden) trägt praktisch nichts bei (<0,1 %).
-- **Hohe Einmalkäufer-Quote:** Die Retention fällt nach dem ersten Monat von 100 % auf 15–35 % und bleibt dauerhaft niedrig – die meisten Kunden kaufen nur ein einziges Mal.
+- **Kundenbindung:** 23,4 % der Käufer mit vollständig beobachtbarem Folgemonat kauften in diesem Monat wieder. Über das gesamte Beobachtungsfenster blieben 1.626 Käufer bei einer einzigen Bestellung (27,6 %).
 - **Saisonalität:** Deutliche Umsatzspitzen jeweils im November, gefolgt von einem Einbruch im Dezember (bei 2011 teilweise durch den unvollständigen Monat verstärkt, siehe oben). Die zugrunde liegende Ursache (z. B. Wiederverkäufer, die vor Weihnachten Lager aufbauen) ist eine **Hypothese**, keine mit diesen Daten belegte Tatsache.
 
 ## Handlungsempfehlungen
@@ -53,6 +57,33 @@ Stornierte Bestellungen wurden **nicht entfernt**, sondern über `is_cancellatio
 | 1 | 584 "Verloren/Inaktiv"-Kunden erwirtschaften ~0 % Umsatz | Gezielte Reaktivierungskampagne (z. B. Rabatt-E-Mail) exakt an diese Kundengruppe | ≥5 % Reaktivierung (≈29 Kunden) innerhalb von 3 Monaten |
 | 2 | Retention fällt bereits nach Monat 1 drastisch | Automatisierte Follow-up-Mail mit Kaufanreiz 4–6 Wochen nach Erstkauf | Monat-1-Retention neuer Kohorten um ≥5 Prozentpunkte steigern (6 Monate) |
 | 3 | Starke Umsatzkonzentration auf Q4 (Nov-Peak, Dez-Einbruch) | Gezielte Kampagnen in umsatzschwachen Monaten (Jan–März) zur Diversifizierung | Ø-Monatsumsatz Q1 im Jahresvergleich um ≥10 % steigern |
+
+## Datenqualität und Wiederkäufe
+
+Für die Kampagnenplanung sind zwei Fragen relevant. Wie viele Käufer bestellen mehrmals? Und wie viele erreicht man bereits im Kalendermonat nach dem ersten beobachteten Kauf?
+
+| Kennzahl | Zähler | Bezugsgruppe | Anteil |
+|---|---:|---:|---:|
+| Mindestens zwei unterschiedliche Bestellungen | 4.255 | 5.881 Käufer | 72,4 % |
+| Genau eine Bestellung | 1.626 | 5.881 Käufer | 27,6 % |
+| Kauf im folgenden Kalendermonat | 1.327 | 5.661 Käufer mit vollem Folgemonat | 23,4 % |
+
+**Wie gezählt wird.** 797.885 bereinigte Zeilen enthalten 18.390 Stornozeilen. Ohne diese bleiben 36.975 verschiedene Bestellungen. Mehrere Artikel auf einer Rechnung zählen als eine Bestellung. Zwei Bestellungen im selben Monat zählen als Wiederkauf, aber allein noch nicht als Rückkehr im Folgemonat. Kunden mit ausschließlich Stornobelegen bleiben außerhalb der Kaufstatistik. Eine später stornierte Bestellung kann weiterhin als ursprünglicher Kauf eingehen.
+
+Der gesamte Zeitraum endet am 9. Dezember 2011. Für die Folgemonatsquote entfallen deshalb Erstkäufe aus November und Dezember 2011. Jeder Käufer hat dasselbe Gewicht. Späte Erstkäufer hatten insgesamt weniger Zeit für einen zweiten Kauf. Die 72,4 % sind daher eine Beschreibung dieses Datensatzes und keine Prognose.
+
+**Konsequenz für das Marketing.** Wer nach einem Monat ausbleibt, kann später wiederkommen. Für eine Reaktivierungskampagne sollten zunächst vergleichbare Kundengruppen mit gleich langer Beobachtungszeit gebildet werden.
+
+**Prüfergebnis.** Keine Treffer bei den sechs Kontrollen auf exakte Dubletten, negative Preise, falsche Stornokennzeichen, unpassende Mengenvorzeichen, Rechenfehler beim Umsatz und Belege mit mehreren Kunden-IDs. Bei Fehlern stoppt das Skript vor der Auswertung. Die Tests erzeugen fehlerhafte Beispieldaten im Speicher.
+
+```bash
+# Ab Projektordner mit installiertem pandas, Tests ohne Originaldaten
+python -B -m unittest discover -s scripts
+# Nach der Bereinigung durch Notebook 02
+python scripts/kundencheck.py
+```
+
+[Prüfregeln](scripts/kundencheck.py) · [Testfälle](scripts/test_kundencheck.py)
 
 ## Dashboard
 
@@ -77,15 +108,19 @@ Datei: [`reports/online_retail_dashboard.pbix`](reports/online_retail_dashboard.
 ├── notebooks/                # Jupyter-Notebooks (Cleaning, EDA, RFM, Kohorten)
 ├── reports/
 │   └── online_retail_dashboard.pbix
+├── scripts/                  # Datenprüfung, Wiederkäufe und Tests
 ├── requirements.txt
 └── README.md
 ```
 
 ## Setup & Reproduzierbarkeit
 
+Bei [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) das ZIP herunterladen und `online_retail_II.xlsx` in `data/raw/` entpacken. Rohdaten und erzeugte CSV-Dateien bleiben lokal. Für die Bereinigung die Notebooks aus dem Verzeichnis `notebooks/` ausführen.
+
 ```bash
 python -m venv .venv
 .venv\Scripts\activate      # Windows
+# Linux oder macOS alternativ: source .venv/bin/activate
 pip install -r requirements.txt
 jupyter lab
 ```
